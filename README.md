@@ -52,8 +52,9 @@ service (`ctx.gitbash`) that runs Git Bash — it does **not** displace
 ## Relationship to the shipped tool (read this before editing)
 
 `lib/tool.js` and `lib/executor.js` are **ports** of the shipped
-`@deepseek-ai/dsh-tool-bash` and `@deepseek-ai/dsh-bash-local` from DSH
-`0.1.7-rc.2`, not independent implementations. Only two axes differ:
+`@deepseek-ai/dsh-tool-bash` and `@deepseek-ai/dsh-bash-local` (DSH
+`0.3.0` line; last ported and verified against `0.3.0-rc.1`), not
+independent implementations. Only two axes differ:
 
 1. the service is `ctx.gitbash` instead of `ctx.shell` (on win32 `ctx.shell`
    belongs to pwsh, and the shipped POSIX bash pair is disabled);
@@ -107,23 +108,31 @@ dsh plugin --profile web add link:./dsh-gitbash
 
 > The bundle imports `@deepseek-ai/*` packages and declares them in
 > `peerDependencies`/`devDependencies`. `devDependencies` pin the exact harness
-> version the tests run against; `peerDependencies` use the RANGE
-> `>=0.1.7-rc.2 <0.3.0-0` rather than an exact pin.
+> version the tests run against (`0.3.0-rc.1`); `peerDependencies` use the
+> RANGE `^0.3.0-rc.1` rather than an exact pin, and `engines.dsh` declares
+> the same range (see below).
 >
-> **Why a range, not an exact pin.** The harness skips any bundle whose
-> `@deepseek-ai/dsh-*` peers do not admit the running runtime — the plugin
-> simply does not load, and its tools silently disappear. An exact pin turns
-> every runtime release into an outage: when the Desktop app auto-updated from
-> `0.1.7-rc.2` to `0.2.0-rc.1`, this bundle was skipped and the `bash` tool
-> vanished. The seam contracts had not changed at all (verified: every file of
-> `dsh-shell`, `dsh-jobs`, and `dsh-tools` is byte-identical across those two
-> versions, and all 43 tests pass against `0.2.0-rc.1`), so the block was
-> purely the version string.
+> **Why a range plus `engines.dsh`, not an exact pin.** The harness skips
+> any bundle whose declared DSH requirements do not admit the running
+> runtime — the plugin simply does not load, and its tools silently
+> disappear. An exact pin turns every runtime release into an outage: when
+> the Desktop app auto-updated from `0.1.7-rc.2` to `0.2.0-rc.1`, this bundle
+> was skipped and the `bash` tool vanished, although the seam contracts had
+> not changed at all (all 43 tests passed against `0.2.0-rc.1`). It happened
+> again at `0.3.0-rc.1`: exact `0.3.0-alpha.1` peers and no `engines.dsh`
+> skipped the bundle even though the contracts were unchanged (the
+> `0.3.0-alpha.1` upgrade guide only removes client-ui-rewind, which this
+> plugin does not use, and all 43 tests pass against `0.3.0-rc.1`). So
+> compatibility is declared once, in `engines.dsh` (`^0.3.0-rc.1`, lower
+> bound copied exactly including the prerelease suffix): when `engines.dsh`
+> is present it alone decides and DSH peer ranges are ignored for the
+> check, so a release anywhere inside the `0.3.x` line cannot silently skip
+> the bundle the way a stale pin does.
 >
-> The upper bound stays `<0.3.0-0` so a genuinely breaking runtime line still
-> fails closed instead of loading into an unknown contract. When a real break
-> happens, re-port from the shipped tool as described above rather than
-> widening the range.
+> The caret ceiling (`<0.4.0-0`) means a genuinely breaking runtime line
+> still fails closed instead of loading into an unknown contract. When a
+> real break happens, re-port from the shipped tool as described above
+> rather than widening the range.
 >
 > A `link:` install resolves `@deepseek-ai/*` from the checkout's own
 > `node_modules`, which is why they must be installed there rather than

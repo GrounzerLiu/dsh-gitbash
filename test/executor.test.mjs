@@ -100,7 +100,7 @@ test("module shapes", () => {
 	// The service name must stay a sibling of `ctx.shell`: on win32 pwsh owns
 	// `ctx.shell`, and claiming it would displace the pwsh tool.
 	assert.equal(tool.name, "tool-gitbash");
-	assert.deepEqual(tool.inject, ["tools", "gitbash", "systemPrompt", "shellEnv"]);
+	assert.deepEqual(tool.inject, ["tools", "gitbash", "systemPrompt", "shellEnv", "workingDirectory"]);
 	assert.equal(typeof tool.apply, "function");
 	assert.ok(tool.Config, "tool exposes a Config schema");
 });
@@ -250,19 +250,17 @@ test("executor declares no sandbox mode (msys2 cannot run under the ACL sandbox)
 });
 
 test("resolveWorkdir: ~ expands before relative-path resolution (win32)", { skip: process.platform !== "win32" }, () => {
-	const exec = { agent: { session: { header: { cwd: "D:\\session\\workspace" } } } };
 	const home = process.env.USERPROFILE;
-	assert.equal(tool.resolveWorkdir("~", exec), home);
-	assert.equal(tool.resolveWorkdir("~/sub", exec), join(home, "sub"));
-	assert.equal(tool.resolveWorkdir("~\\sub", exec), join(home, "sub"));
+	assert.equal(tool.resolveWorkdir("~", "D:\\session\\workspace"), home);
+	assert.equal(tool.resolveWorkdir("~/sub", "D:\\session\\workspace"), join(home, "sub"));
+	assert.equal(tool.resolveWorkdir("~\\sub", "D:\\session\\workspace"), join(home, "sub"));
 });
 
 test("resolveWorkdir: relative paths resolve against the session cwd, absolute pass through", () => {
-	const exec = { agent: { session: { header: { cwd: "D:\\session\\workspace" } } } };
-	assert.equal(tool.resolveWorkdir(void 0, exec), "D:\\session\\workspace");
-	assert.equal(tool.resolveWorkdir("sub", exec), resolve("D:\\session\\workspace", "sub"));
-	assert.equal(tool.resolveWorkdir("/abs/dir", exec), "/abs/dir");
-	assert.equal(tool.resolveWorkdir("/d/abs/msys", exec), "/d/abs/msys");
+	assert.equal(tool.resolveWorkdir(void 0, "D:\\session\\workspace"), "D:\\session\\workspace");
+	assert.equal(tool.resolveWorkdir("sub", "D:\\session\\workspace"), resolve("D:\\session\\workspace", "sub"));
+	assert.equal(tool.resolveWorkdir("/abs/dir", "D:\\session\\workspace"), "/abs/dir");
+	assert.equal(tool.resolveWorkdir("/d/abs/msys", "D:\\session\\workspace"), "/d/abs/msys");
 });
 
 test("spawnSpec: prepends Git runtime dirs and injects SHELL/HOME", () => {
@@ -534,7 +532,8 @@ function mountTool({ agents = {}, jobs = true, execute, wait } = {}, config = {}
 				return () => {};
 			}
 		},
-		systemPrompt: { section() {} },
+		systemPrompt: { section() {}, getSectionOrder: () => 105 },
+		workingDirectory: { ensure: async (agent) => agent?.session?.header?.cwd },
 		logger: { warn() {} },
 		shellEnv: { collect: () => ({}) },
 		fiber: { state: 1 },

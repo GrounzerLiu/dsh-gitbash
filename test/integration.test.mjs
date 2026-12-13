@@ -83,6 +83,7 @@ async function bootRealStack() {
 	});
 	ctx.provide("systemPrompt", { section: () => {}, getSectionOrder: () => 105 });
 	ctx.provide("shellEnv", { collect: () => ({}) });
+	ctx.provide("workingDirectory", { ensure: async (agent) => agent?.session?.header?.cwd });
 	return { ctx, agents, definition: () => registered };
 }
 

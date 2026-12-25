@@ -53,7 +53,7 @@ service (`ctx.gitbash`) that runs Git Bash — it does **not** displace
 
 `lib/tool.js` and `lib/executor.js` are **ports** of the shipped
 `@deepseek-ai/dsh-tool-bash` and `@deepseek-ai/dsh-bash-local` (DSH
-`0.3.0` line; last ported and verified against `0.3.0-rc.1`), not
+`0.4.0` line; last ported and verified against `0.4.0-alpha.1`), not
 independent implementations. Only two axes differ:
 
 1. the service is `ctx.gitbash` instead of `ctx.shell` (on win32 `ctx.shell`
@@ -64,6 +64,19 @@ independent implementations. Only two axes differ:
 `GitBashExecutor` deliberately extends `Service` directly rather than
 `ShellExecutor`: that base class hardcodes `super(ctx, "shell")`, so extending
 it would collide with the pwsh executor instead of registering a sibling.
+
+The `0.4.0` port carries the shipped contract changes: job registrations now
+include `toolCall` (callId/rootCallId) and `description`; a foreground call
+that is promoted to the background attaches its job while waiting and
+detaches it on promotion; the output schema declares `presentationMeta` with
+the resolved cwd; a failed job preparation surfaces its original error; and
+spawn failures are normalized through `subprocessSpawnFailure`.
+
+One deliberate deviation: the shipped definition declares `host: "bound"` and
+routes `exec.host` calls to a remote execution host. This executor only knows
+the local machine, so its definition has no `host` binding — a call that
+targets another host is refused by the registry instead of silently running
+here.
 
 When the shipped tool changes, **diff against it**; do not re-derive the
 implementation. Two drift incidents came from hand-maintaining a copy:
@@ -108,8 +121,8 @@ dsh plugin --profile web add link:./dsh-gitbash
 
 > The bundle imports `@deepseek-ai/*` packages and declares them in
 > `peerDependencies`/`devDependencies`. `devDependencies` pin the exact harness
-> version the tests run against (`0.3.0-rc.1`); `peerDependencies` use the
-> RANGE `^0.3.0-rc.1` rather than an exact pin, and `engines.dsh` declares
+> version the tests run against (`0.4.0-alpha.1`); `peerDependencies` use the
+> RANGE `^0.4.0-alpha.1` rather than an exact pin, and `engines.dsh` declares
 > the same range (see below).
 >
 > **Why a range plus `engines.dsh`, not an exact pin.** The harness skips
@@ -123,13 +136,13 @@ dsh plugin --profile web add link:./dsh-gitbash
 > skipped the bundle even though the contracts were unchanged (the
 > `0.3.0-alpha.1` upgrade guide only removes client-ui-rewind, which this
 > plugin does not use, and all 43 tests pass against `0.3.0-rc.1`). So
-> compatibility is declared once, in `engines.dsh` (`^0.3.0-rc.1`, lower
+> compatibility is declared once, in `engines.dsh` (`^0.4.0-alpha.1`, lower
 > bound copied exactly including the prerelease suffix): when `engines.dsh`
 > is present it alone decides and DSH peer ranges are ignored for the
-> check, so a release anywhere inside the `0.3.x` line cannot silently skip
+> check, so a release anywhere inside the `0.4.x` line cannot silently skip
 > the bundle the way a stale pin does.
 >
-> The caret ceiling (`<0.4.0-0`) means a genuinely breaking runtime line
+> The caret ceiling (`<0.5.0-0`) means a genuinely breaking runtime line
 > still fails closed instead of loading into an unknown contract. When a
 > real break happens, re-port from the shipped tool as described above
 > rather than widening the range.

@@ -1,6 +1,6 @@
 {
   "name": "dsh-gitbash",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "DSH profile plugin: run the model-facing bash tool on Git for Windows (Git Bash). NOT file-sandboxed — the msys2 runtime cannot run under the Windows restricted-token sandbox, so commands run with the harness process's full file access (see README).",
   "type": "module",
   "main": "lib/executor.js",
@@ -18,46 +18,46 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "~3.20.0"
+    "@deepseek-ai/schemastery": "~3.20.2-alpha.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-agent": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-jobs": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-llm": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-sandbox": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-sandbox-policy": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-shell": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-shell-env": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-subprocess": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-system-prompt": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-timeout": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-tools": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-user-approval": "^0.3.0-rc.1",
-    "@deepseek-ai/dsh-working-directory": "^0.3.0-rc.1"
+    "@deepseek-ai/cordis": "~4.2.2-alpha.3",
+    "@deepseek-ai/dsh-agent": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-jobs": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-llm": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-sandbox": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-sandbox-policy": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-shell": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-shell-env": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-subprocess": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-system-prompt": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-timeout": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-tools": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-user-approval": "^0.4.0-alpha.1",
+    "@deepseek-ai/dsh-working-directory": "^0.4.0-alpha.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "~4.2.0",
-    "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-jobs": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-jobs-local": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-sandbox": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-sandbox-policy": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-shell": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-shell-env": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-subprocess": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-subprocess-local": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-timeout": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-tool-jobs": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-user-approval": "0.3.0-rc.1",
-    "@deepseek-ai/dsh-working-directory": "0.3.0-rc.1"
+    "@deepseek-ai/cordis": "~4.2.2-alpha.3",
+    "@deepseek-ai/dsh-agent": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-jobs": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-jobs-local": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-llm": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-sandbox": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-sandbox-policy": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-shell": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-shell-env": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-subprocess": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-subprocess-local": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-system-prompt": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-timeout": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-tool-jobs": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-tools": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-user-approval": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh-working-directory": "0.4.0-alpha.1"
   },
   "engines": {
     "node": ">=20",
-    "dsh": "^0.3.0-rc.1"
+    "dsh": "^0.4.0-alpha.1"
   },
   "license": "MIT",
   "dsh": {

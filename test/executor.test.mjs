@@ -425,6 +425,39 @@ test("kill: terminates the running process exactly once", async () => {
 	});
 });
 
+test("kill: a provider rejection after kill settles as killed without a provider-failure note", async () => {
+	await withGitRoot(async (gitRoot) => {
+		let rejectDone;
+		const exec = makeExecutor(
+			{
+				subprocess: {
+					spawn: () => ({
+						done: new Promise((_resolve, reject) => {
+							rejectDone = reject;
+						}),
+						collected: { stdout: fakeReader(""), stderr: fakeReader("") },
+						terminate() {}
+					})
+				}
+			},
+			{ bashPath: join(gitRoot, "bin", "bash.exe") }
+		);
+		const proc = await exec.execute(exec.resolve({ command: "sleep 100", onExpiry: "none" }));
+		assert.equal(proc.kill(), true);
+		// The provider rejects the `done` promise as the process is torn down.
+		rejectDone(new Error("terminated by kill"));
+		await proc.done;
+		assert.equal(proc.status, "killed");
+		// This is the kill the caller asked for, not an infrastructure failure:
+		// no provider note on the read path, and result() still resolves.
+		assert.equal(proc.readOutput().delta, "");
+		assert.equal(proc.observed.stderr.readFrom(0).text, "");
+		const result = await proc.result();
+		assert.equal(result.signal, null);
+		assert.equal(result.exitCode, null);
+	});
+});
+
 test("a provider rejection settles the handle as killed and carries the note on the read path", async () => {
 	await withGitRoot(async (gitRoot) => {
 		const exec = makeExecutor(
@@ -493,6 +526,7 @@ function mountTool({ agents = {}, jobs = true, execute, wait } = {}, config = {}
 	const started = [];
 	const reads = [];
 	const removed = [];
+	const detached = [];
 	const killed = [];
 	const chunks = [];
 	const jobView = (id) => ({
@@ -523,6 +557,9 @@ function mountTool({ agents = {}, jobs = true, execute, wait } = {}, config = {}
 		},
 		remove(id) {
 			removed.push(id);
+		},
+		detach(id, owner) {
+			detached.push({ id, owner });
 		}
 	};
 	const ctx = {
@@ -566,7 +603,7 @@ function mountTool({ agents = {}, jobs = true, execute, wait } = {}, config = {}
 		}
 	};
 	tool.apply(ctx, config);
-	return { definition: registered, started, reads, removed, killed, chunks };
+	return { definition: registered, started, reads, removed, detached, killed, chunks };
 }
 
 test("background: the job is registered with the owner's session id, not the Agent object", async () => {
@@ -648,7 +685,7 @@ test("background: a missing jobs service names the packages to load", async () =
 test("promote: a foreground call that outlives its wait returns kind 'promoted' with the job id", async () => {
 	// The registry reports the job as still running, which is exactly the
 	// promote path: the call stops waiting without killing the command.
-	const { definition, reads, killed, removed } = mountTool({
+	const { definition, reads, killed, removed, detached } = mountTool({
 		wait: async () => ({ id: "bash-1", status: "running", detail: void 0, output: { spillPaths: [] } })
 	});
 	const value = await definition.execute({ command: "sleep 100", description: "Sleep", timeoutMs: 10 }, { signal: new AbortController().signal });
@@ -659,6 +696,7 @@ test("promote: a foreground call that outlives its wait returns kind 'promoted' 
 	assert.equal(reads.length, 1, "the promoted result embeds one consuming ring read");
 	assert.equal(killed.length, 0, "a promoted command keeps running");
 	assert.equal(removed.length, 0, "its record stays with the job, not the call");
+	assert.deepEqual(detached, [{ id: "bash-1", owner: void 0 }], "a promoted job is detached into the background roster");
 });
 
 test("promote: the promoted text carries the still-running marker and the hand-off", async () => {
@@ -689,6 +727,63 @@ test("the timeoutMs description advertises promotion when it is enabled", () => 
 	const killed = mountTool({}, { promoteOnTimeout: false }).definition;
 	assert.match(descriptionOf(promoted), /moves to the background as a job/);
 	assert.match(descriptionOf(killed), /kills the command on expiry/);
+});
+
+test("0.4.0: the job registration carries the call identity and description", async () => {
+	const agent = { id: "session-abc", session: { header: { cwd: process.cwd() } } };
+	const { definition, started } = mountTool({ agents: { "session-abc": agent } });
+	await definition.execute(
+		{ command: "sleep 100", description: "Sleep for a while", run_in_background: true },
+		{ agent, callId: "call-1", rootCallId: "root-1", signal: new AbortController().signal }
+	);
+	assert.equal(started[0].kind, "bash");
+	assert.equal(started[0].label, "sleep 100");
+	assert.equal(started[0].description, "Sleep for a while");
+	assert.deepEqual(started[0].toolCall, { callId: "call-1", rootCallId: "root-1" });
+	assert.equal(started[0].owner, "session-abc");
+});
+
+test("0.4.0: the promoted job is registered as attached until the call detaches it", async () => {
+	const { definition, started } = mountTool({
+		wait: async () => ({ id: "bash-1", status: "running", detail: void 0, output: { spillPaths: [] } })
+	});
+	await definition.execute({ command: "sleep 100", description: "Sleep", timeoutMs: 10 }, { signal: new AbortController().signal });
+	assert.equal(started[0].attached, true, "the foreground wait attaches its job to the call");
+});
+
+test("0.4.0: a background start is not attached", async () => {
+	const { definition, started } = mountTool();
+	await definition.execute({ command: "sleep 1", description: "Sleep", run_in_background: true }, { signal: new AbortController().signal });
+	assert.equal(started[0].attached, void 0, "a background call keeps its job on the visible roster");
+});
+
+test("0.4.0: the output schema declares presentationMeta with the resolved cwd", async () => {
+	const { definition } = mountTool();
+	assert.equal(typeof definition.output.presentationMeta, "function");
+	const meta = definition.output.presentationMeta({}, { kind: "foreground", cwd: "D:\\work" });
+	assert.deepEqual(meta, { cwd: "D:\\work" });
+	// The foreground branch accepts the remote sandbox fact the shipped schema carries.
+	const foreground = definition.output.schema.oneOf[2];
+	assert.ok(foreground.properties.sandbox.properties.remote.type === "boolean");
+});
+
+test("0.4.0: a failed job preparation surfaces the original error", async () => {
+	const boom = new Error("gitbash: workdir does not exist: D:\\missing");
+	const { definition } = mountTool({
+		execute: async () => {
+			throw boom;
+		},
+		wait: async () => {
+			// The real registry settles `wait` after the producer finished, so
+			// the preparation failure is recorded by the time the wait returns.
+			await new Promise((r) => setTimeout(r, 5));
+			return { id: "bash-1", status: "failed", detail: boom.message, output: { spillPaths: [] } };
+		}
+	});
+	await assert.rejects(
+		() => definition.execute({ command: "echo hi", description: "Echo" }, { signal: new AbortController().signal }),
+		/gitbash: workdir does not exist/
+	);
 });
 
 test("real Git Bash spawn (skipped when no installation detected)", { skip: !findGitBash(void 0) }, async () => {

@@ -72,6 +72,15 @@ detaches it on promotion; the output schema declares `presentationMeta` with
 the resolved cwd; a failed job preparation surfaces its original error; and
 spawn failures are normalized through `subprocessSpawnFailure`.
 
+`description` is a UI label only, so execution accepts its omission: the
+model-facing schema still lists `description` before `command` as required
+(so the model supplies the label), while a call that leaves it out runs
+normally. An explicitly empty or blank description is still rejected, and the
+presenters drop the description block when none was given. This mirrors the
+shipped tool, where `defineTool` validates against a schema with `description`
+optional and the returned definition restores `required: ["description",
+"command"]` for the model.
+
 One deliberate deviation: the shipped definition declares `host: "bound"` and
 routes `exec.host` calls to a remote execution host. This executor only knows
 the local machine, so its definition has no `host` binding — a call that

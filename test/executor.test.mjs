@@ -786,6 +786,56 @@ test("0.4.0: a failed job preparation surfaces the original error", async () => 
 	);
 });
 
+test("description: the model-facing schema still asks for it before command", () => {
+	const { definition } = mountTool();
+	assert.deepEqual(definition.parameters.required, ["description", "command"]);
+	assert.equal(definition.parameters.properties.description.type, "string");
+	assert.match(definition.description, /Provide `description` before `command`/);
+});
+
+test("description: a foreground call without description runs and returns its output", async () => {
+	const { definition, started } = mountTool();
+	const args = { command: "echo no-description-ok" };
+	const value = await definition.execute(args, { signal: new AbortController().signal });
+	assert.equal(value.kind, "foreground");
+	assert.equal(value.exitCode, 0);
+	assert.equal(value.stdout.text, "fg-out\n");
+	assert.equal(started[0].description, void 0, "no description is recorded when none was given");
+	assert.deepEqual(definition.presentCall(args), { card: "terminal", title: "echo no-description-ok" });
+});
+
+test("description: a background call without description runs and omits the empty content block", async () => {
+	const { definition, started } = mountTool();
+	const args = { command: "sleep 1", run_in_background: true };
+	const value = await definition.execute(args, { signal: new AbortController().signal });
+	assert.equal(value.kind, "background");
+	assert.equal(started[0].description, void 0);
+	assert.deepEqual(definition.presentCall(args), {
+		card: "generic",
+		title: "sleep 1",
+		kind: "execute",
+		rawInput: "sleep 1"
+	});
+});
+
+test("description: a supplied description is still presented and recorded", async () => {
+	const { definition, started } = mountTool();
+	const args = { command: "echo hi", description: "Echo hi" };
+	await definition.execute(args, { signal: new AbortController().signal });
+	assert.equal(started[0].description, "Echo hi");
+	assert.deepEqual(definition.presentCall(args), { card: "terminal", title: "echo hi", description: "Echo hi" });
+});
+
+test("description: an explicitly empty or blank description is still rejected", async () => {
+	const { definition } = mountTool();
+	for (const description of ["", "   "]) {
+		await assert.rejects(
+			() => definition.execute({ command: "echo hi", description }, { signal: new AbortController().signal }),
+			/invalid description: expected a non-empty string/
+		);
+	}
+});
+
 test("real Git Bash spawn (skipped when no installation detected)", { skip: !findGitBash(void 0) }, async () => {
 	const bash = findGitBash(void 0);
 	await new Promise((resolvePromise, reject) => {

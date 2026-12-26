@@ -1,6 +1,6 @@
 {
   "name": "dsh-gitbash",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "DSH profile plugin: run the model-facing bash tool on Git for Windows (Git Bash). NOT file-sandboxed — the msys2 runtime cannot run under the Windows restricted-token sandbox, so commands run with the harness process's full file access (see README).",
   "type": "module",
   "main": "lib/executor.js",
